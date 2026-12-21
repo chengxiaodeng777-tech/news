@@ -1,7 +1,6 @@
 package system
 
 import (
-	"reflect"
 	"testing"
 
 	"base/ent/article"
@@ -15,8 +14,8 @@ func TestOrderArticles(t *testing.T) {
 	orderArticles(selector)
 	selector.Limit(1).Offset(1)
 	query, args := selector.Query()
-	want := `SELECT * FROM "article" ORDER BY "article"."category", CASE WHEN "article"."category" = $1 THEN -"article"."sort" WHEN "article"."category" = $2 THEN NULL ELSE "article"."sort" END ASC, CASE WHEN "article"."category" = $3 THEN "article"."created_at" END DESC, "article"."id" DESC LIMIT 1 OFFSET 1`
-	if query != want || !reflect.DeepEqual(args, []any{"cdn新闻", "cdn帮助", "cdn帮助"}) {
+	want := `SELECT * FROM "article" ORDER BY "article"."category", "article"."sort", "article"."id" DESC LIMIT 1 OFFSET 1`
+	if query != want || len(args) != 0 {
 		t.Fatalf("unexpected article ordering: %s %v", query, args)
 	}
 }
@@ -26,8 +25,8 @@ func TestOrderArticlesForCategory(t *testing.T) {
 		category string
 		want     string
 	}{
-		{"cdn新闻", `SELECT * FROM "article" ORDER BY "article"."sort" DESC, "article"."id" DESC LIMIT 1 OFFSET 1`},
-		{"cdn帮助", `SELECT * FROM "article" ORDER BY "article"."created_at" DESC, "article"."id" DESC LIMIT 1 OFFSET 1`},
+		{"cdn新闻", `SELECT * FROM "article" ORDER BY "article"."sort", "article"."id" DESC LIMIT 1 OFFSET 1`},
+		{"cdn帮助", `SELECT * FROM "article" ORDER BY "article"."sort", "article"."id" DESC LIMIT 1 OFFSET 1`},
 	} {
 		t.Run(tc.category, func(t *testing.T) {
 			selector := sql.Dialect(dialect.Postgres).Select("*").From(sql.Table(article.Table))

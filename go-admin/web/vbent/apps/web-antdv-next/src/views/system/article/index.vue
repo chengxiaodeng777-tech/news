@@ -212,8 +212,11 @@ async function onCategoryChange(value: string) {
   loadingCategorySort.value = true;
   try {
     const result = await listArticles({ category: 'cdn新闻', page: 1, pageSize: 1 });
+    const lastResult = result.total > 0
+      ? await listArticles({ category: 'cdn新闻', page: result.total, pageSize: 1 })
+      : result;
     if (version !== categorySortRequestVersion || form.category?.trim() !== 'cdn新闻' || form.sort !== previousSort) return;
-    const nextSort = (result.list[0]?.sort ?? 0) + 1;
+    const nextSort = (lastResult.list[0]?.sort ?? 0) + 1;
     if (nextSort > 2147483647) {
       message.warning('cdn新闻排序号已达到最大值，请调整现有文章排序');
       return;
@@ -309,7 +312,7 @@ onBeforeUnmount(() => editor.value?.destroy());
           <div>
             <div class="eyebrow">CONTENT STUDIO</div>
             <h1>文章管理</h1>
-            <p>文章按类别分组，cdn新闻排序数字越大越靠前；cdn帮助按发布时间从新到旧；其他类别排序数字越小越靠前。</p>
+            <p>文章按类别分组，同一类别内排序数字越小越靠前。</p>
           </div>
           <Button
             v-access:code="['content:article:create']"
@@ -459,7 +462,7 @@ onBeforeUnmount(() => editor.value?.destroy());
         <FormItem
           label="排序"
           name="sort"
-          extra="选择cdn新闻后自动填入当前最大排序号加 1，数字越大越靠前；cdn帮助按发布时间从新到旧，排序号仅需保持唯一；其他类别排序数字越小越靠前。同类别内排序号不可重复。"
+          extra="选择cdn新闻后自动填入当前最大排序号加 1；同一类别内排序数字越小越靠前，排序号不可重复。"
           :rules="[{ required: true, type: 'integer', min: 0, max: 2147483647, message: '请输入 0 至 2147483647 之间的整数' }]"
         >
           <InputNumber v-model:value="form.sort" :min="0" :max="2147483647" :precision="0" />

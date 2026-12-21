@@ -93,35 +93,18 @@ func (s *Service) ListPublishedArticles(ctx context.Context, q systemmodel.PageQ
 	return &systemmodel.PageResult{List: list, Total: total, Page: page, PageSize: size}, nil
 }
 
-// Sort CDN news by priority and CDN help by publication time within each category.
+// Sort articles by their numeric position within each category.
 func orderArticlesForCategory(category string) func(*sql.Selector) {
-	switch category {
-	case "cdn新闻":
-		return func(s *sql.Selector) {
-			s.OrderBy(sql.Desc(s.C(article.FieldSort)), sql.Desc(s.C(article.FieldID)))
-		}
-	case "cdn帮助":
-		return func(s *sql.Selector) {
-			s.OrderBy(sql.Desc(s.C(article.FieldCreatedAt)), sql.Desc(s.C(article.FieldID)))
-		}
-	default:
+	if category == "" {
 		return orderArticles
+	}
+	return func(s *sql.Selector) {
+		s.OrderBy(s.C(article.FieldSort), sql.Desc(s.C(article.FieldID)))
 	}
 }
 
 func orderArticles(s *sql.Selector) {
-	s.OrderBy(s.C(article.FieldCategory))
-	s.OrderExpr(sql.ExprFunc(func(b *sql.Builder) {
-		b.WriteString("CASE WHEN ").Ident(s.C(article.FieldCategory)).WriteString(" = ").Arg("cdn新闻")
-		b.WriteString(" THEN -").Ident(s.C(article.FieldSort))
-		b.WriteString(" WHEN ").Ident(s.C(article.FieldCategory)).WriteString(" = ").Arg("cdn帮助")
-		b.WriteString(" THEN NULL ELSE ").Ident(s.C(article.FieldSort)).WriteString(" END ASC")
-	}))
-	s.OrderExpr(sql.ExprFunc(func(b *sql.Builder) {
-		b.WriteString("CASE WHEN ").Ident(s.C(article.FieldCategory)).WriteString(" = ").Arg("cdn帮助")
-		b.WriteString(" THEN ").Ident(s.C(article.FieldCreatedAt)).WriteString(" END DESC")
-	}))
-	s.OrderBy(sql.Desc(s.C(article.FieldID)))
+	s.OrderBy(s.C(article.FieldCategory), s.C(article.FieldSort), sql.Desc(s.C(article.FieldID)))
 }
 
 func (s *Service) GetPublishedArticle(ctx context.Context, id int) (*systemmodel.ArticleResponse, error) {
